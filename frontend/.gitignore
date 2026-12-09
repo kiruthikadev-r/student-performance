@@ -1,0 +1,60 @@
+# Dependencies
+node_modules/
+
+# Environment and secrets
+.env
+.env.local
+.env.*.local
+chit-fund-service-account.json
+
+# OS and editor
+.DS_Store
+.cache
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs and temp
+uploads
+chit-fund-service-account.json
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Build and coverage
+dist/
+build/
+coverage/
+.nyc_output/
+
+# Uploads and runtime
+uploads/
+dump.rdb
+
+# Reference / external (do not push to repo)
+SVCFLiveDev_web
+SVCFLiveDev_web/
+
+# Optional: docs and scripts (uncomment if you don't want them in repo)
+# docs/
+# *.md
+# scripts/
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*.sublime-project
+*.sublime-workspace
+
+# OS
+Thumbs.db
+
+#api doc swagger
+/docs/
