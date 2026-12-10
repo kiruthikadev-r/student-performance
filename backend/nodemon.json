@@ -1,0 +1,7 @@
+{
+  "ignore": [
+    "ml/models/**",
+    "ml/datasets/exported/**",
+    "uploads/**"
+  ]
+}
