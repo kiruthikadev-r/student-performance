@@ -11,9 +11,24 @@ const AcademicRecord = require("../models/AcademicRecord");
 const Counter = require("../models/Counter");
 const Prediction = require("../models/Prediction");
 const MLModel = require("../models/MLModel");
+const { halfYearIndex, academicYearForSemester } = require("../utils/semesterSchedule");
 
 function rand(min, max) {
   return Math.round((Math.random() * (max - min) + min) * 100) / 100;
+}
+
+// Inverse of halfYearIndex(): the first day of the academic half a given
+// index represents, so a seeded student's joinDate can be constructed to
+// land on an exact desired starting semester under the real auto-progression
+// rule (utils/semesterSchedule.js) instead of just hardcoding the semester.
+function anchorDateForHalfIndex(index) {
+  if (index % 2 === 0) return new Date(index / 2, 5, 1); // Jun 1
+  return new Date((index - 1) / 2, 11, 1); // Dec 1
+}
+
+function joinDateForDesiredSemester(semester) {
+  const currentIndex = halfYearIndex(new Date());
+  return anchorDateForHalfIndex(currentIndex - (semester - 1));
 }
 
 async function run() {
@@ -90,7 +105,11 @@ async function run() {
       const name = `${first} ${last}`;
       const email = `${first.toLowerCase()}.${last.toLowerCase()}${nameIdx}@student.edupredict.com`;
       const user = await User.create({ name, email, password: "Student@123", role: "student" });
-      const semester = [2, 4, 6][i % 3];
+      // Semester 1..8, one of each per 8-student faculty block, derived from
+      // a real joinDate so the auto-progression rule is exercised by the
+      // seed data itself rather than just hardcoded.
+      const semester = (i % 8) + 1;
+      const joinDate = joinDateForDesiredSemester(semester);
       const student = await Student.create({
         user: user._id,
         studentId: nextStudentId(),
@@ -98,10 +117,11 @@ async function run() {
         gender: i % 2 === 0 ? "Male" : "Female",
         department: departments[block.department]._id,
         course: courses[block.courseCode]._id,
-        academicYear: Math.ceil(semester / 2),
+        academicYear: academicYearForSemester(semester),
         semester,
         section: i % 2 === 0 ? "A" : "B",
-        admissionYear: dayjs().year() - Math.ceil(semester / 2),
+        admissionYear: joinDate.getFullYear(),
+        joinDate,
         assignedFaculty: block.faculty._id,
       });
       students.push(student);

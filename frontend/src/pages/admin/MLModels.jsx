@@ -128,6 +128,7 @@ function ModelComparisonTable({ results }) {
           <thead className="bg-slate-50"><tr>
             <th className="px-3 py-2 text-left">Model</th><th className="px-3 py-2 text-left">Accuracy</th>
             <th className="px-3 py-2 text-left">Precision</th><th className="px-3 py-2 text-left">Recall</th><th className="px-3 py-2 text-left">F1</th>
+            <th className="px-3 py-2 text-left">Macro F1</th>
           </tr></thead>
           <tbody className="divide-y divide-slate-100">
             {classification.map((r) => (
@@ -137,10 +138,15 @@ function ModelComparisonTable({ results }) {
                 <td className="px-3 py-2">{(r.metrics.precision * 100).toFixed(1)}%</td>
                 <td className="px-3 py-2">{(r.metrics.recall * 100).toFixed(1)}%</td>
                 <td className="px-3 py-2">{(r.metrics.f1 * 100).toFixed(1)}%</td>
+                <td className="px-3 py-2">{((r.metrics.macroF1 ?? 0) * 100).toFixed(1)}%</td>
               </tr>
             ))}
           </tbody>
         </table>
+        <p className="text-xs text-slate-400 mt-2">
+          ★ marks the selected model — chosen by Macro F1 (averaged evenly across every category) rather than
+          the weighted F1 column, so a model can't win just by always guessing the most common category.
+        </p>
       </div>
     </div>
   );

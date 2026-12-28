@@ -85,7 +85,7 @@ export default function StudentDetail() {
         <InfoItem label="Semester" value={student.semester} />
         <InfoItem label="Section" value={student.section} />
         <InfoItem label="Academic Year" value={student.academicYear} />
-        <InfoItem label="Admission Year" value={student.admissionYear} />
+        <InfoItem label="Join Date" value={student.joinDate ? dayjs(student.joinDate).format("DD MMM YYYY") : "—"} />
         <InfoItem label="Phone" value={student.phone || "—"} />
         <InfoItem label="Assigned Faculty" value={student.assignedFaculty?.facultyId || "—"} />
       </div>

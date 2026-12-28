@@ -3,7 +3,6 @@ const Prediction = require("../models/Prediction");
 const Student = require("../models/Student");
 const Faculty = require("../models/Faculty");
 const MLModel = require("../models/MLModel");
-const AcademicRecord = require("../models/AcademicRecord");
 const { predictOne } = require("../ml/predictModel");
 const { RANGES } = require("../validators/predictionValidator");
 const { evaluateRecord, recommendationsFor } = require("../utils/academicSupport");
@@ -72,11 +71,12 @@ const runPrediction = catchAsync(async (req, res) => {
   await logAction(req, "run-prediction", { student: student._id, predictedScore: mlResult.predicted_score });
 
   // Improvement suggestions are the same transparent, rule-based academic-
-  // support indicators used elsewhere (spec section 11) — not re-derived
-  // from the ML prediction itself, so a student always sees WHY they got a
-  // recommendation, not just a black-box score.
-  const latestRecord = await AcademicRecord.findOne({ student: student._id }).sort({ semester: -1 });
-  const support = evaluateRecord(latestRecord);
+  // support indicators used elsewhere (spec section 11), evaluated against
+  // the SAME inputs the prediction itself just ran on (not a separate,
+  // possibly stale stored record) — a user typing 100% attendance into this
+  // very form must never be told "Low attendance" back, since that input is
+  // exactly what they're asking the model to reason about right now.
+  const support = evaluateRecord(inputs);
 
   res.status(201).json({
     prediction,

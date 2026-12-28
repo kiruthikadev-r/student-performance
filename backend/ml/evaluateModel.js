@@ -38,6 +38,14 @@ function classificationMetrics(yTrue, yPred, labels) {
 
   const totalSupport = perClass.reduce((a, c) => a + c.support, 0) || 1;
   const weighted = (key) => perClass.reduce((a, c) => a + c[key] * c.support, 0) / totalSupport;
+  // Unweighted mean across classes — unlike the support-weighted f1 above,
+  // this can't be driven up just by nailing the majority class while never
+  // predicting the rarer ones (a classifier that always guesses "Average"
+  // scores well on weighted f1 when most rows are "Average", but scores
+  // near-zero here since it gets 0 recall on every other class). Used for
+  // model selection instead of weighted f1 for exactly that reason.
+  const presentClasses = perClass.filter((c) => c.support > 0);
+  const macroF1 = presentClasses.length ? presentClasses.reduce((a, c) => a + c.f1, 0) / presentClasses.length : 0;
 
   const confusionMatrix = labels.map((trueLabel) =>
     labels.map((predLabel) => yTrue.filter((y, i) => y === trueLabel && yPred[i] === predLabel).length)
@@ -48,6 +56,7 @@ function classificationMetrics(yTrue, yPred, labels) {
     precision: weighted("precision"),
     recall: weighted("recall"),
     f1: weighted("f1"),
+    macroF1,
     confusionMatrix,
     labels,
   };

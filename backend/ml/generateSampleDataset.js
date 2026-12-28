@@ -51,9 +51,18 @@ function generate(n = N_ROWS, seed = SEED) {
     const classParticipation = clip(gaussian(6, 2), 0, 10);
     const previousExamScore = clip(gaussian(66, 15), 15, 100);
     const practicalMarks = clip(gaussian(72, 13), 20, 100);
-    const noise = gaussian(0, 6);
 
-    let finalExamMarks =
+    // A first pass just added more noise here to widen the category spread,
+    // which backfired: it also drowned out the real attendance/marks signal
+    // (regression R^2 dropped, classifiers got worse at every class, not just
+    // the rare ones). The fix is to stretch the deterministic weighted-sum
+    // signal itself around its natural mean (BASE_MEAN, the theoretical mean
+    // of `base` given the feature distributions above) instead — this widens
+    // how far final marks spread out (so maxing every input plausibly reaches
+    // "Excellent", >=85, and a genuinely weak student reaches "Needs
+    // Improvement", <50) while keeping noise modest, so the signal-to-noise
+    // ratio — and therefore how learnable the relationship is — stays strong.
+    const base =
       0.2 * attendance +
       0.18 * internalMarks +
       0.12 * assignmentCompletion +
@@ -61,9 +70,13 @@ function generate(n = N_ROWS, seed = SEED) {
       0.08 * (studyHours * 10) +
       0.07 * (classParticipation * 10) +
       0.13 * previousExamScore +
-      0.12 * practicalMarks +
-      noise -
-      8; // recentre so the weighted sum (which exceeds 100) maps back onto a 0-100 scale
+      0.12 * practicalMarks;
+    const BASE_MEAN = 67.88;
+    const STRETCH = 1.8;
+    const TARGET_MEAN = 68;
+    const noise = gaussian(0, 6);
+
+    let finalExamMarks = TARGET_MEAN + STRETCH * (base - BASE_MEAN) + noise;
     finalExamMarks = clip(finalExamMarks, 0, 100);
 
     const row = {

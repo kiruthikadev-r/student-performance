@@ -74,7 +74,11 @@ export default function Analytics() {
             </ResponsiveContainer>
           </ChartCard>
           <ChartCard title="Performance Category Distribution">
-            <ResponsiveContainer width="100%" height={260}>
+            <p className="text-xs text-slate-400 -mt-1 mb-2">
+              Based on {data.finalizedRecords} of {data.totalRecords} academic records that have a final exam
+              mark entered{data.totalRecords > data.finalizedRecords ? ` — ${data.totalRecords - data.finalizedRecords} still pending aren't counted here` : ""}.
+            </p>
+            <ResponsiveContainer width="100%" height={240}>
               <PieChart>
                 <Pie data={data.performanceDistribution} dataKey="count" nameKey="category" innerRadius={50} outerRadius={85} paddingAngle={2}>
                   {data.performanceDistribution.map((d, i) => <Cell key={i} fill={CATEGORY_COLORS[d.category]} />)}

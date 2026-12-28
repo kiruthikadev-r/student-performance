@@ -26,13 +26,14 @@ export default function AdminDashboard() {
         <StatCard icon={GraduationCap} label="Total Faculty" value={stats.totalFaculty} color="secondary" />
         <StatCard icon={ClipboardCheck} label="Avg Attendance" value={stats.averageAttendance} suffix="%" color="success" />
         <StatCard icon={TrendingUp} label="Avg Internal Marks" value={stats.averageInternalMarks} color="primary" />
-        <StatCard icon={AlertTriangle} label="At Academic Risk" value={stats.studentsAtRisk} color="error" />
-        <StatCard icon={ThumbsUp} label="Good Performance" value={stats.studentsGoodPerformance} color="success" />
+        <StatCard icon={AlertTriangle} label="At Risk (Current Indicators)" value={stats.studentsAtRisk} color="error" />
+        <StatCard icon={ThumbsUp} label="On Track (Current Indicators)" value={stats.studentsGoodPerformance} color="success" />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div className="card p-5 h-80">
-          <p className="font-semibold text-slate-800 mb-2">Student Performance Distribution</p>
+          <p className="font-semibold text-slate-800 mb-2">Final Exam Result Distribution</p>
+          <p className="text-xs text-slate-400 -mt-1 mb-2">Completed results only — a different count than the "Current Indicators" cards above, which look at every active student's latest record regardless of whether a final mark has been entered yet.</p>
           {charts.performanceDistribution.every((d) => d.count === 0) ? <EmptyState message="No finalized results yet" /> : (
             <ResponsiveContainer width="100%" height="88%">
               <PieChart>

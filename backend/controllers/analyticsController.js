@@ -75,11 +75,13 @@ const getAnalytics = catchAsync(async (req, res) => {
     .sort((a, b) => (a.month > b.month ? 1 : -1));
 
   const gradeOf = (marks) => (marks >= 90 ? "A+" : marks >= 80 ? "A" : marks >= 70 ? "B" : marks >= 60 ? "C" : marks >= 50 ? "D" : "F");
-  const gradeCounts = {};
-  for (const r of finalized) {
-    const g = gradeOf(r.finalExamMarks);
-    gradeCounts[g] = (gradeCounts[g] || 0) + 1;
-  }
+  // Pre-initialized with every grade at 0, same as categoryCounts above, so
+  // a grade nobody currently has doesn't just silently vanish from the
+  // chart — a chart that drops empty buckets while a sibling chart (the
+  // category pie) keeps them is exactly what made the two look like their
+  // counts "didn't match" even though the totals always agreed.
+  const gradeCounts = { "A+": 0, A: 0, B: 0, C: 0, D: 0, F: 0 };
+  for (const r of finalized) gradeCounts[gradeOf(r.finalExamMarks)]++;
   const gradeDistribution = Object.entries(gradeCounts).map(([grade, count]) => ({ grade, count }));
 
   res.json({

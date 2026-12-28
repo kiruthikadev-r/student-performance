@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Pencil } from "lucide-react";
 import api from "../../services/api";
 import useLookups from "../../hooks/useLookups";
 import Modal from "../../components/Modal";
@@ -16,6 +16,11 @@ export default function AdminFaculty() {
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+
+  const [editOpen, setEditOpen] = useState(false);
+  const [editId, setEditId] = useState(null);
+  const [editForm, setEditForm] = useState(null);
+  const [editSaving, setEditSaving] = useState(false);
 
   function load() {
     api.get("/faculty").then((res) => setFaculty(res.data.faculty)).catch(() => {});
@@ -35,6 +40,32 @@ export default function AdminFaculty() {
       // handled by interceptor
     } finally {
       setSaving(false);
+    }
+  }
+
+  function openEdit(f) {
+    setEditId(f.id);
+    setEditForm({
+      name: f.user?.name || "",
+      department: f.department?.id || "",
+      designation: f.designation || "",
+      phone: f.phone || "",
+    });
+    setEditOpen(true);
+  }
+
+  async function handleUpdate(e) {
+    e.preventDefault();
+    setEditSaving(true);
+    try {
+      await api.put(`/faculty/${editId}`, editForm);
+      show("Faculty updated");
+      setEditOpen(false);
+      load();
+    } catch {
+      // handled by interceptor
+    } finally {
+      setEditSaving(false);
     }
   }
 
@@ -73,7 +104,10 @@ export default function AdminFaculty() {
                   <td className="px-4 py-3">{f.department?.name}</td>
                   <td className="px-4 py-3">{f.designation}</td>
                   <td className="px-4 py-3"><StatusChip label={f.isActive ? "Active" : "Inactive"} /></td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-4 py-3 text-right whitespace-nowrap">
+                    <button className="text-xs text-slate-500 hover:text-brand-600 mr-3" onClick={() => openEdit(f)}>
+                      <Pencil size={14} className="inline -mt-0.5 mr-1" />Edit
+                    </button>
                     <button className="text-xs text-slate-500 hover:text-red-600" onClick={() => toggleActive(f)}>
                       {f.isActive ? "Deactivate" : "Reactivate"}
                     </button>
@@ -104,6 +138,27 @@ export default function AdminFaculty() {
             <button type="submit" className="btn-primary" disabled={saving}>{saving ? "Saving..." : "Create Faculty"}</button>
           </div>
         </form>
+      </Modal>
+
+      <Modal open={editOpen} title="Edit Faculty" onClose={() => setEditOpen(false)}>
+        {editForm && (
+          <form onSubmit={handleUpdate} className="space-y-4">
+            <div><label className="label">Full Name</label><input required className="input" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} /></div>
+            <div>
+              <label className="label">Department</label>
+              <select required className="input" value={editForm.department} onChange={(e) => setEditForm({ ...editForm, department: e.target.value })}>
+                <option value="">Select...</option>
+                {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </select>
+            </div>
+            <div><label className="label">Designation</label><input className="input" value={editForm.designation} onChange={(e) => setEditForm({ ...editForm, designation: e.target.value })} /></div>
+            <div><label className="label">Phone</label><input className="input" value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} /></div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" className="btn-secondary" onClick={() => setEditOpen(false)}>Cancel</button>
+              <button type="submit" className="btn-primary" disabled={editSaving}>{editSaving ? "Saving..." : "Save Changes"}</button>
+            </div>
+          </form>
+        )}
       </Modal>
     </div>
   );

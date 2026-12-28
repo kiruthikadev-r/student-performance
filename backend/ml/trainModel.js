@@ -20,7 +20,7 @@ const { RandomForestRegression, RandomForestClassifier } = require("ml-random-fo
 
 const {
   FEATURE_COLUMNS, TARGET_COLUMN, CATEGORY_LABELS, categoryForMarks,
-  loadAndCleanRows, trainTestSplit, fitPreprocessing, applyPreprocessing,
+  loadAndCleanRows, stratifiedTrainTestSplit, fitPreprocessing, applyPreprocessing,
 } = require("./preprocessing");
 const decisionTree = require("./decisionTree");
 const logisticRegression = require("./logisticRegression");
@@ -78,7 +78,7 @@ async function runTraining(datasetPath) {
     throw err;
   }
 
-  const { train, test } = trainTestSplit(rows);
+  const { train, test } = stratifiedTrainTestSplit(rows);
   const preprocessing = fitPreprocessing(train);
 
   const Xtrain = applyPreprocessing(train, preprocessing);
@@ -135,7 +135,7 @@ async function runTraining(datasetPath) {
   const regressionResults = results.filter((r) => r.type === "regression");
   const classificationResults = results.filter((r) => r.type === "classification");
   const bestRegression = regressionResults.reduce((a, b) => (b.metrics.r2 > a.metrics.r2 ? b : a));
-  const bestClassification = classificationResults.reduce((a, b) => (b.metrics.f1 > a.metrics.f1 ? b : a));
+  const bestClassification = classificationResults.reduce((a, b) => (b.metrics.macroF1 > a.metrics.macroF1 ? b : a));
   bestRegression.isSelected = true;
   bestClassification.isSelected = true;
 

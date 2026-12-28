@@ -82,15 +82,47 @@ function loadAndCleanRows(rawRows) {
   return { rows, duplicatesRemoved };
 }
 
-function trainTestSplit(rows, testRatio = 0.2, seed = 42) {
-  const rng = mulberry32(seed);
+function shuffle(rows, rng) {
   const shuffled = [...rows];
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
+  return shuffled;
+}
+
+function trainTestSplit(rows, testRatio = 0.2, seed = 42) {
+  const rng = mulberry32(seed);
+  const shuffled = shuffle(rows, rng);
   const testSize = Math.max(1, Math.round(shuffled.length * testRatio));
   return { train: shuffled.slice(0, -testSize), test: shuffled.slice(-testSize) };
+}
+
+// Same split, but stratified by performance category (derived from the
+// target column) so a rare class can't end up absent from either split by
+// chance — a plain random split once left the "Excellent" category with
+// zero examples in a 240-row test set, which meant no classifier candidate
+// ever got to learn, or get evaluated on, what an excellent student's
+// inputs look like.
+function stratifiedTrainTestSplit(rows, testRatio = 0.2, seed = 42) {
+  const rng = mulberry32(seed);
+  const groups = new Map();
+  for (const row of rows) {
+    const label = categoryForMarks(row[TARGET_COLUMN]);
+    if (!groups.has(label)) groups.set(label, []);
+    groups.get(label).push(row);
+  }
+
+  const train = [];
+  const test = [];
+  for (const groupRows of groups.values()) {
+    const shuffled = shuffle(groupRows, rng);
+    const testSize = Math.max(1, Math.round(shuffled.length * testRatio));
+    test.push(...shuffled.slice(-testSize));
+    train.push(...shuffled.slice(0, -testSize));
+  }
+
+  return { train: shuffle(train, rng), test: shuffle(test, rng) };
 }
 
 // Median imputation + z-score scaling stats, computed on the TRAIN split
@@ -128,6 +160,7 @@ module.exports = {
   gradeForMarks,
   loadAndCleanRows,
   trainTestSplit,
+  stratifiedTrainTestSplit,
   fitPreprocessing,
   applyPreprocessing,
 };

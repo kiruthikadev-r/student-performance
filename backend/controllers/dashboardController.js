@@ -5,6 +5,7 @@ const AcademicRecord = require("../models/AcademicRecord");
 const Prediction = require("../models/Prediction");
 const MLModel = require("../models/MLModel");
 const { evaluateRecord } = require("../utils/academicSupport");
+const { syncSemesters } = require("./studentController");
 
 function avg(arr) {
   return arr.length ? Math.round((arr.reduce((a, b) => a + b, 0) / arr.length) * 100) / 100 : 0;
@@ -17,6 +18,7 @@ function categoryFor(marks) {
 }
 
 const getAdminDashboard = catchAsync(async (req, res) => {
+  await syncSemesters();
   const [totalStudents, totalFaculty, allRecords, students] = await Promise.all([
     Student.countDocuments({ isActive: true }),
     Faculty.countDocuments({ isActive: true }),
@@ -80,6 +82,7 @@ const getAdminDashboard = catchAsync(async (req, res) => {
 });
 
 const getFacultyDashboard = catchAsync(async (req, res) => {
+  await syncSemesters();
   const faculty = await Faculty.findOne({ user: req.user._id });
   const students = await Student.find({ assignedFaculty: faculty?._id, isActive: true });
   const studentIds = students.map((s) => s._id);
@@ -109,6 +112,7 @@ const getFacultyDashboard = catchAsync(async (req, res) => {
 });
 
 const getStudentDashboard = catchAsync(async (req, res) => {
+  await syncSemesters();
   const student = await Student.findOne({ user: req.user._id });
   if (!student) return res.status(404).json({ message: "Student profile not found" });
 
