@@ -36,7 +36,21 @@ function readCSVRows(filePath) {
 
 async function trainLinearRegressionTF(Xtrain, ytrain, epochs = 120) {
   const model = tf.sequential();
-  model.add(tf.layers.dense({ units: 1, inputShape: [Xtrain[0].length] }));
+  // Seeded initializers — every other candidate in this pipeline (decision
+  // trees, random forests, logistic regression) is built on the same
+  // `mulberry32(42)` PRNG so a given dataset always trains the same model
+  // twice in a row (see preprocessing.js's header comment). This dense
+  // layer's weights were the one candidate left to chance (TF.js's default
+  // initializer draws from Math.random()), so re-running "Train Model" on
+  // the exact same data could silently swap in a different Linear
+  // Regression every time — including, once, one that extrapolated a
+  // clipped 100 score for a thoroughly mediocre set of inputs.
+  model.add(tf.layers.dense({
+    units: 1,
+    inputShape: [Xtrain[0].length],
+    kernelInitializer: tf.initializers.glorotUniform({ seed: 42 }),
+    biasInitializer: tf.initializers.zeros(),
+  }));
   model.compile({ optimizer: tf.train.adam(0.05), loss: "meanSquaredError" });
 
   const xs = tf.tensor2d(Xtrain);

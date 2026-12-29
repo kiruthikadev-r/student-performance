@@ -22,7 +22,18 @@ const dashboardRoutes = require("./routes/dashboardRoutes");
 
 const app = express();
 
-app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:5173", credentials: true }));
+const LOCAL_DEV_ORIGIN = /^http:\/\/localhost:\d+$/;
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || origin === process.env.CLIENT_URL || LOCAL_DEV_ORIGIN.test(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error("Not allowed by CORS"));
+    },
+    credentials: true,
+  })
+);
 app.use(express.json({ limit: "5mb" }));
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
