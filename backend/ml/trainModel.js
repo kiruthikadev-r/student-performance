@@ -106,6 +106,13 @@ async function runTraining(datasetPath) {
   const version = `v${Date.now()}`;
   const versionDir = path.join(MODELS_DIR, version);
   ensureDir(versionDir);
+  // Manifest paths are stored relative to MODELS_DIR (not absolute) so
+  // ml/models/latest.json stays portable across machines after a git
+  // clone/pull — an absolute path baked in on the machine that trained the
+  // model would point nowhere once checked out under a different drive
+  // letter, username, or OS. predictModel.js resolves these back to
+  // absolute paths against MODELS_DIR at load time.
+  const relPath = (absolutePath) => path.relative(MODELS_DIR, absolutePath);
 
   const results = [];
 
@@ -114,36 +121,36 @@ async function runTraining(datasetPath) {
   const linearPreds = predictTF(linearModel, Xtest);
   const linearPath = path.join(versionDir, "linear_regression.json");
   await saveTfModel(linearModel, linearPath);
-  results.push({ name: "Linear Regression", type: "regression", metrics: regressionMetrics(yRegTest, linearPreds), filePath: linearPath, isSelected: false });
+  results.push({ name: "Linear Regression", type: "regression", metrics: regressionMetrics(yRegTest, linearPreds), filePath: relPath(linearPath), isSelected: false });
 
   const regTree = decisionTree.trainRegressionTree(Xtrain, yRegTrain, { maxDepth: 6 });
   const regTreePreds = decisionTree.predict(regTree, Xtest);
   const regTreePath = saveJSON(path.join(versionDir, "decision_tree_regressor.json"), regTree);
-  results.push({ name: "Decision Tree Regressor", type: "regression", metrics: regressionMetrics(yRegTest, regTreePreds), filePath: regTreePath, isSelected: false });
+  results.push({ name: "Decision Tree Regressor", type: "regression", metrics: regressionMetrics(yRegTest, regTreePreds), filePath: relPath(regTreePath), isSelected: false });
 
   const rfRegressor = new RandomForestRegression({ nEstimators: 60, seed: 42 });
   rfRegressor.train(Xtrain, yRegTrain);
   const rfRegPreds = rfRegressor.predict(Xtest);
   const rfRegPath = saveJSON(path.join(versionDir, "random_forest_regressor.json"), rfRegressor.toJSON());
-  results.push({ name: "Random Forest Regressor", type: "regression", metrics: regressionMetrics(yRegTest, rfRegPreds), filePath: rfRegPath, isSelected: false });
+  results.push({ name: "Random Forest Regressor", type: "regression", metrics: regressionMetrics(yRegTest, rfRegPreds), filePath: relPath(rfRegPath), isSelected: false });
 
   // ---- Classification candidates ----
   const clfTree = decisionTree.trainClassificationTree(Xtrain, yClfTrain, { maxDepth: 6 });
   const clfTreePreds = decisionTree.predict(clfTree, Xtest);
   const clfTreePath = saveJSON(path.join(versionDir, "decision_tree_classifier.json"), clfTree);
-  results.push({ name: "Decision Tree Classifier", type: "classification", metrics: classificationMetrics(yClfTest, clfTreePreds, CATEGORY_LABELS), filePath: clfTreePath, isSelected: false });
+  results.push({ name: "Decision Tree Classifier", type: "classification", metrics: classificationMetrics(yClfTest, clfTreePreds, CATEGORY_LABELS), filePath: relPath(clfTreePath), isSelected: false });
 
   const rfClassifier = new RandomForestClassifier({ nEstimators: 60, seed: 42 });
   rfClassifier.train(Xtrain, classIndexTrain);
   const rfClfPredsIdx = rfClassifier.predict(Xtest);
   const rfClfPreds = rfClfPredsIdx.map((i) => CATEGORY_LABELS[i]);
   const rfClfPath = saveJSON(path.join(versionDir, "random_forest_classifier.json"), rfClassifier.toJSON());
-  results.push({ name: "Random Forest Classifier", type: "classification", metrics: classificationMetrics(yClfTest, rfClfPreds, CATEGORY_LABELS), filePath: rfClfPath, isSelected: false });
+  results.push({ name: "Random Forest Classifier", type: "classification", metrics: classificationMetrics(yClfTest, rfClfPreds, CATEGORY_LABELS), filePath: relPath(rfClfPath), isSelected: false });
 
   const logisticModel = logisticRegression.trainMultiClass(Xtrain, yClfTrain, CATEGORY_LABELS, { epochs: 300, learningRate: 0.3 });
   const logisticPreds = logisticRegression.predict(logisticModel, Xtest);
   const logisticPath = saveJSON(path.join(versionDir, "logistic_regression.json"), logisticModel);
-  results.push({ name: "Logistic Regression", type: "classification", metrics: classificationMetrics(yClfTest, logisticPreds, CATEGORY_LABELS), filePath: logisticPath, isSelected: false });
+  results.push({ name: "Logistic Regression", type: "classification", metrics: classificationMetrics(yClfTest, logisticPreds, CATEGORY_LABELS), filePath: relPath(logisticPath), isSelected: false });
 
   // ---- Select the best of each type ----
   const regressionResults = results.filter((r) => r.type === "regression");
@@ -161,7 +168,7 @@ async function runTraining(datasetPath) {
     datasetPath: resolvedPath,
     rowCount: rows.length,
     duplicatesRemoved,
-    preprocessingPath,
+    preprocessingPath: relPath(preprocessingPath),
     results,
     selectedRegressionModel: bestRegression.name,
     selectedClassificationModel: bestClassification.name,
