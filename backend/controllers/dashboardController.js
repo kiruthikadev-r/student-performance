@@ -4,8 +4,22 @@ const Faculty = require("../models/Faculty");
 const AcademicRecord = require("../models/AcademicRecord");
 const Prediction = require("../models/Prediction");
 const MLModel = require("../models/MLModel");
-const { evaluateRecord } = require("../utils/academicSupport");
+const { evaluateRecord, pickEvaluationBasis } = require("../utils/academicSupport");
 const { syncSemesters } = require("./studentController");
+
+// Groups a set of AcademicRecords/Predictions by student id, keeping only
+// the most recently created one per student — used so "latest standing"
+// never ignores a Predict Performance run that's newer than any saved
+// AcademicRecord (see pickEvaluationBasis's header comment).
+function latestPerStudent(docs) {
+  const map = new Map();
+  for (const doc of docs) {
+    const key = String(doc.student);
+    const existing = map.get(key);
+    if (!existing || doc.createdAt > existing.createdAt) map.set(key, doc);
+  }
+  return map;
+}
 
 function avg(arr) {
   return arr.length ? Math.round((arr.reduce((a, b) => a + b, 0) / arr.length) * 100) / 100 : 0;
@@ -19,24 +33,24 @@ function categoryFor(marks) {
 
 const getAdminDashboard = catchAsync(async (req, res) => {
   await syncSemesters();
-  const [totalStudents, totalFaculty, allRecords, students] = await Promise.all([
+  const [totalStudents, totalFaculty, allRecords, students, allPredictions] = await Promise.all([
     Student.countDocuments({ isActive: true }),
     Faculty.countDocuments({ isActive: true }),
     AcademicRecord.find().lean(),
     Student.find({ isActive: true }).select("_id"),
+    Prediction.find().select("student inputs createdAt").lean(),
   ]);
 
   const finalized = allRecords.filter((r) => r.finalExamMarks !== null && r.finalExamMarks !== undefined);
-  const latestByStudent = new Map();
-  for (const r of allRecords) {
-    const existing = latestByStudent.get(String(r.student));
-    if (!existing || r.semester > existing.semester) latestByStudent.set(String(r.student), r);
-  }
+  const latestRecordByStudent = latestPerStudent(allRecords);
+  const latestPredictionByStudent = latestPerStudent(allPredictions);
 
   let atRisk = 0;
   let goodPerformance = 0;
   for (const s of students) {
-    const { category } = evaluateRecord(latestByStudent.get(String(s._id)));
+    const key = String(s._id);
+    const basis = pickEvaluationBasis(latestRecordByStudent.get(key), latestPredictionByStudent.get(key));
+    const { category } = evaluateRecord(basis);
     if (category === "Needs Academic Support") atRisk++;
     if (category === "Good Progress") goodPerformance++;
   }
@@ -86,16 +100,18 @@ const getFacultyDashboard = catchAsync(async (req, res) => {
   const faculty = await Faculty.findOne({ user: req.user._id });
   const students = await Student.find({ assignedFaculty: faculty?._id, isActive: true });
   const studentIds = students.map((s) => s._id);
-  const records = await AcademicRecord.find({ student: { $in: studentIds } }).lean();
+  const [records, allPredictions] = await Promise.all([
+    AcademicRecord.find({ student: { $in: studentIds } }).lean(),
+    Prediction.find({ student: { $in: studentIds } }).select("student inputs createdAt").lean(),
+  ]);
 
-  const latestByStudent = new Map();
-  for (const r of records) {
-    const existing = latestByStudent.get(String(r.student));
-    if (!existing || r.semester > existing.semester) latestByStudent.set(String(r.student), r);
-  }
+  const latestRecordByStudent = latestPerStudent(records);
+  const latestPredictionByStudent = latestPerStudent(allPredictions);
   let atRisk = 0;
   for (const s of students) {
-    if (evaluateRecord(latestByStudent.get(String(s._id))).category === "Needs Academic Support") atRisk++;
+    const key = String(s._id);
+    const basis = pickEvaluationBasis(latestRecordByStudent.get(key), latestPredictionByStudent.get(key));
+    if (evaluateRecord(basis).category === "Needs Academic Support") atRisk++;
   }
 
   const predictions = await Prediction.find({ student: { $in: studentIds } }).sort({ createdAt: -1 }).limit(5);
@@ -119,7 +135,7 @@ const getStudentDashboard = catchAsync(async (req, res) => {
   const records = await AcademicRecord.find({ student: student._id }).sort({ semester: 1 });
   const latest = records[records.length - 1];
   const prediction = await Prediction.findOne({ student: student._id }).sort({ createdAt: -1 });
-  const support = evaluateRecord(latest);
+  const support = evaluateRecord(pickEvaluationBasis(latest, prediction));
 
   res.json({
     latestRecord: latest || null,

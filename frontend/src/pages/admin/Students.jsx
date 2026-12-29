@@ -184,7 +184,7 @@ export default function AdminStudents() {
       )}
 
       <Modal open={modalOpen} title="Add Student" onClose={() => setModalOpen(false)} width="max-w-2xl">
-        <form onSubmit={handleCreate} className="grid grid-cols-2 gap-4">
+        <form onSubmit={handleCreate} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div><label className="label">Full Name</label><input required className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
           <div><label className="label">Email</label><input type="email" required className="input" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
           <div><label className="label">Password</label><input type="password" required className="input" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></div>
@@ -216,14 +216,14 @@ export default function AdminStudents() {
             <p className="text-xs text-slate-400 mt-1">Academic year &amp; semester are calculated automatically from this date (6 months per semester) and keep advancing on their own — no manual entry needed.</p>
           </div>
           <div><label className="label">Section</label><input className="input" value={form.section} onChange={(e) => setForm({ ...form, section: e.target.value })} /></div>
-          <div className="col-span-2">
+          <div className="sm:col-span-2">
             <label className="label">Assigned Faculty (optional)</label>
             <select className="input" value={form.assignedFaculty} onChange={(e) => setForm({ ...form, assignedFaculty: e.target.value })}>
               <option value="">None</option>
               {faculty.map((f) => <option key={f.id} value={f.id}>{f.user?.name} ({f.facultyId})</option>)}
             </select>
           </div>
-          <div className="col-span-2 flex justify-end gap-2 pt-2">
+          <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
             <button type="button" className="btn-secondary" onClick={() => setModalOpen(false)}>Cancel</button>
             <button type="submit" className="btn-primary" disabled={saving}>{saving ? "Saving..." : "Create Student"}</button>
           </div>
@@ -232,7 +232,7 @@ export default function AdminStudents() {
 
       <Modal open={editOpen} title="Edit Student" onClose={() => setEditOpen(false)} width="max-w-2xl">
         {editForm && (
-          <form onSubmit={handleUpdate} className="grid grid-cols-2 gap-4">
+          <form onSubmit={handleUpdate} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div><label className="label">Full Name</label><input required className="input" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} /></div>
             <div><label className="label">Phone</label><input required className="input" value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} /></div>
             <div>
@@ -262,14 +262,14 @@ export default function AdminStudents() {
               <p className="text-xs text-slate-400 mt-1">Currently Year {editForm.academicYear}, Semester {editForm.semester} — changing the join date recalculates this automatically.</p>
             </div>
             <div><label className="label">Section</label><input className="input" value={editForm.section} onChange={(e) => setEditForm({ ...editForm, section: e.target.value })} /></div>
-            <div className="col-span-2">
+            <div className="sm:col-span-2">
               <label className="label">Assigned Faculty (optional)</label>
               <select className="input" value={editForm.assignedFaculty} onChange={(e) => setEditForm({ ...editForm, assignedFaculty: e.target.value })}>
                 <option value="">None</option>
                 {faculty.map((f) => <option key={f.id} value={f.id}>{f.user?.name} ({f.facultyId})</option>)}
               </select>
             </div>
-            <div className="col-span-2 flex justify-end gap-2 pt-2">
+            <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
               <button type="button" className="btn-secondary" onClick={() => setEditOpen(false)}>Cancel</button>
               <button type="submit" className="btn-primary" disabled={editSaving}>{editSaving ? "Saving..." : "Save Changes"}</button>
             </div>

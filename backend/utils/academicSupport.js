@@ -55,4 +55,19 @@ function recommendationsFor(indicators) {
   return indicators.map((i) => RECOMMENDATIONS[i]).filter(Boolean);
 }
 
-module.exports = { THRESHOLDS, evaluateRecord, recommendationsFor };
+// A "Predict Performance" run reads the same 9 fields as an AcademicRecord,
+// so whichever is more recent — a saved semester record, or a just-run
+// prediction — is the one that reflects the student's current standing.
+// Used everywhere evaluateRecord() is called against "the student's latest
+// data" (dashboards, Early Academic Support) so a fresh prediction is never
+// silently ignored in favor of a stale/absent academic record.
+function pickEvaluationBasis(latestRecord, latestPrediction) {
+  if (latestRecord && latestPrediction) {
+    return latestPrediction.createdAt > latestRecord.createdAt ? latestPrediction.inputs : latestRecord;
+  }
+  if (latestPrediction) return latestPrediction.inputs;
+  if (latestRecord) return latestRecord;
+  return null;
+}
+
+module.exports = { THRESHOLDS, evaluateRecord, recommendationsFor, pickEvaluationBasis };

@@ -3,7 +3,7 @@ const Student = require("../models/Student");
 const AcademicRecord = require("../models/AcademicRecord");
 const Prediction = require("../models/Prediction");
 const MLModel = require("../models/MLModel");
-const { evaluateRecord, recommendationsFor } = require("../utils/academicSupport");
+const { evaluateRecord, recommendationsFor, pickEvaluationBasis } = require("../utils/academicSupport");
 const { toCSV } = require("../utils/csvExport");
 
 // Shared by every report endpoint below: either pipes rows/fields through
@@ -38,7 +38,7 @@ const studentReportData = catchAsync(async (req, res) => {
   const records = await AcademicRecord.find({ student: student._id }).sort({ semester: 1 }).lean();
   const predictions = await Prediction.find({ student: student._id }).sort({ createdAt: -1 }).lean();
   const latestRecord = records[records.length - 1];
-  const evaluation = evaluateRecord(latestRecord);
+  const evaluation = evaluateRecord(pickEvaluationBasis(latestRecord, predictions[0]));
   const support = { ...evaluation, recommendations: recommendationsFor(evaluation.indicators) };
 
   res.json({ student, records, predictions, support });
@@ -106,8 +106,11 @@ const academicRiskReport = catchAsync(async (req, res) => {
   const students = await Student.find({ isActive: true }).populate("user", "name email").populate("department course");
   const rows = [];
   for (const s of students) {
-    const latest = await AcademicRecord.findOne({ student: s._id }).sort({ semester: -1 }).lean();
-    const evaluation = evaluateRecord(latest);
+    const [latest, latestPrediction] = await Promise.all([
+      AcademicRecord.findOne({ student: s._id }).sort({ createdAt: -1 }).lean(),
+      Prediction.findOne({ student: s._id }).sort({ createdAt: -1 }).lean(),
+    ]);
+    const evaluation = evaluateRecord(pickEvaluationBasis(latest, latestPrediction));
     rows.push({
       studentId: s.studentId,
       name: s.user?.name || "",

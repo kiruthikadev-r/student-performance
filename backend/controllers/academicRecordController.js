@@ -4,9 +4,10 @@ const AcademicRecord = require("../models/AcademicRecord");
 const Student = require("../models/Student");
 const Faculty = require("../models/Faculty");
 const User = require("../models/User");
+const Prediction = require("../models/Prediction");
 const { parseSheet } = require("../utils/sheetParser");
 const { validateRow } = require("../validators/academicRecordValidator");
-const { evaluateRecord, recommendationsFor } = require("../utils/academicSupport");
+const { evaluateRecord, recommendationsFor, pickEvaluationBasis } = require("../utils/academicSupport");
 const { notify } = require("../services/notificationService");
 const { logAction } = require("../utils/audit");
 const { toCSV } = require("../utils/csvExport");
@@ -36,7 +37,8 @@ const getHistory = catchAsync(async (req, res) => {
 
   const records = await AcademicRecord.find({ student: studentId }).sort({ semester: 1 });
   const latest = records[records.length - 1];
-  const support = evaluateRecord(latest);
+  const latestPrediction = await Prediction.findOne({ student: studentId }).sort({ createdAt: -1 });
+  const support = evaluateRecord(pickEvaluationBasis(latest, latestPrediction));
   res.json({ records, support: { ...support, recommendations: recommendationsFor(support.indicators) } });
 });
 

@@ -103,7 +103,7 @@ export default function AcademicRecords() {
           <div className="card p-5">
             <h3 className="font-semibold text-slate-800 mb-3">History for {student.user?.name}</h3>
             {history.length === 0 ? <EmptyState message="No records yet" /> : (
-              <table className="min-w-full text-sm">
+              <div className="overflow-x-auto"><table className="min-w-full text-sm">
                 <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
                   <tr><th className="px-3 py-2 text-left">Sem</th><th className="px-3 py-2 text-left">Attendance</th><th className="px-3 py-2 text-left">Internal</th><th className="px-3 py-2 text-left">Final Marks</th></tr>
                 </thead>
@@ -112,7 +112,7 @@ export default function AcademicRecords() {
                     <tr key={r.id}><td className="px-3 py-2">{r.semester}</td><td className="px-3 py-2">{r.attendancePercentage}%</td><td className="px-3 py-2">{r.internalMarks}</td><td className="px-3 py-2">{r.finalExamMarks ?? "Pending"}</td></tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             )}
           </div>
         </>

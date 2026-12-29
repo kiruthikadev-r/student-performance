@@ -2,7 +2,8 @@ const catchAsync = require("../utils/catchAsync");
 const Student = require("../models/Student");
 const Faculty = require("../models/Faculty");
 const AcademicRecord = require("../models/AcademicRecord");
-const { evaluateRecord, recommendationsFor } = require("../utils/academicSupport");
+const Prediction = require("../models/Prediction");
+const { evaluateRecord, recommendationsFor, pickEvaluationBasis } = require("../utils/academicSupport");
 
 const listAcademicSupport = catchAsync(async (req, res) => {
   const filter = { isActive: true };
@@ -17,11 +18,24 @@ const listAcademicSupport = catchAsync(async (req, res) => {
 
   const rows = await Promise.all(
     students.map(async (student) => {
-      const latest = await AcademicRecord.findOne({ student: student._id }).sort({ semester: -1 });
-      const evaluation = evaluateRecord(latest);
+      const [latestRecord, latestPrediction] = await Promise.all([
+        AcademicRecord.findOne({ student: student._id }).sort({ createdAt: -1 }),
+        Prediction.findOne({ student: student._id }).sort({ createdAt: -1 }),
+      ]);
+
+      // `source` tells the frontend which one was used (a saved semester
+      // record vs. a just-run prediction) so this never looks like a second,
+      // disagreeing system — see pickEvaluationBasis's header comment.
+      const basis = pickEvaluationBasis(latestRecord, latestPrediction);
+      const source = basis === null ? "none" : basis === latestRecord ? "record" : "prediction";
+
+      const evaluation = evaluateRecord(basis);
       return {
         student,
-        latestRecord: latest,
+        latestRecord,
+        latestPrediction,
+        source,
+        asOf: source === "prediction" ? latestPrediction.createdAt : source === "record" ? latestRecord.createdAt : null,
         ...evaluation,
         recommendations: recommendationsFor(evaluation.indicators),
       };

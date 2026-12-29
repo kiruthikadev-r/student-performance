@@ -31,7 +31,7 @@ export default function Profile() {
     <div className="max-w-xl space-y-5">
       <h2 className="text-xl font-bold text-slate-800">My Profile</h2>
 
-      <div className="card p-5 grid grid-cols-2 gap-4">
+      <div className="card p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div><p className="text-xs text-slate-500">Name</p><p className="font-medium">{user?.name}</p></div>
         <div><p className="text-xs text-slate-500">Email</p><p className="font-medium">{user?.email}</p></div>
         <div><p className="text-xs text-slate-500">Role</p><p className="font-medium capitalize">{user?.role}</p></div>

@@ -103,7 +103,7 @@ function ModelComparisonTable({ results }) {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-      <div>
+      <div className="overflow-x-auto">
         <p className="text-sm font-semibold text-slate-600 mb-2">Regression Models (lower MAE/RMSE, higher R² is better)</p>
         <table className="min-w-full text-xs border border-slate-100 rounded-lg overflow-hidden">
           <thead className="bg-slate-50"><tr>
@@ -122,7 +122,7 @@ function ModelComparisonTable({ results }) {
           </tbody>
         </table>
       </div>
-      <div>
+      <div className="overflow-x-auto">
         <p className="text-sm font-semibold text-slate-600 mb-2">Classification Models</p>
         <table className="min-w-full text-xs border border-slate-100 rounded-lg overflow-hidden">
           <thead className="bg-slate-50"><tr>
